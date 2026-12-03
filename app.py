@@ -21,6 +21,7 @@ import db_export
 import drive_archive
 import sheet_layout
 import word_form
+import assistant
 from cache import VersionedCache
 
 app = Flask(__name__)
@@ -178,6 +179,7 @@ DEFAULT_FEES = [(50000, 1700), (40000, 1500), (30000, 1300), (25000, 1200), (200
 
 ACTION_LABELS = {
     "application.created": "Application banayi",
+    "assistant.test_connection": "AI connection test",
     "application.edited": "Form edit kiya",
     "application.status": "Status badla",
     "application.assigned": "Assignment badli",
@@ -837,7 +839,8 @@ def nav_items(role):
                 ("audit_log", "Audit Log", "clock", ()),
                 ("google_sheets", "Google Sheets", "refresh", ()),
                 ("backup_recovery", "Backup & Recovery", "database", ()),
-                ("deleted_applications", "Deleted", "trash", ())]
+                ("deleted_applications", "Deleted", "trash", ())] + (
+                [("assistant.status", "AI Assistant", "key", ())] if assistant.enabled() else [])
     sheets = ([("disbursement_list", "Disbursement Sheets", "cash", ("disbursement_sheet",))]
               if can("disbursement.manage") or can("cheque.manage") else [])
     if role == "Reviewer":
@@ -4433,6 +4436,9 @@ def ensure_admin_user():
         db.session.add(admin)
         db.session.commit()
 
+
+# Tooba Foundation AI (separate module, off unless ASSISTANT_ENABLED=1).
+assistant.init_app(app, {"db": db, "audit": audit})
 
 with app.app_context():
     if USING_SQLITE:
