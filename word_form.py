@@ -83,6 +83,7 @@ CNICS = [
     ("g1cnic", (1276, 1319), 30, _G_EDGES),
     ("g2cnic", (1506, 1548), 30, _G_EDGES),
 ]
+# Every photo is shown whole and centred in its box (like object-fit: contain in loanform.css).
 IMAGES = [("photo", 1, (539, 314, 724, 519)),
           ("photo", 2, (137, 428, 316, 539)), ("famPhoto", 2, (137, 566, 316, 683)),
           ("g1Photo", 2, (138, 855, 274, 1016)),
@@ -188,28 +189,14 @@ def _fit_size(text, fs_px, width_px):
     return fs_px * k * PT_PER_PX
 
 
-def _cover(data, w, h):
-    """Crop a photo to the box's shape (CSS object-fit: cover; object-position 50% 20%). Returns JPEG bytes."""
-    from PIL import Image
-    im = Image.open(io.BytesIO(data))
-    im.load()
-    if im.mode not in ("RGB", "L"):
-        bg = Image.new("RGB", im.size, "white")
-        bg.paste(im, mask=im.convert("RGBA").split()[-1])
-        im = bg
-    want = w / h
-    iw, ih = im.size
-    if iw / ih > want:
-        nw = int(ih * want)
-        im = im.crop(((iw - nw) // 2, 0, (iw - nw) // 2 + nw, ih))
-    else:
-        nh = int(iw / want)
-        top = (ih - nh) // 5            # keep the face: crop more from the bottom than the top
-        im = im.crop((0, top, iw, top + nh))
-    im.thumbnail((900, 900))
-    out = io.BytesIO()
-    im.convert("RGB").save(out, "JPEG", quality=88)
-    return out.getvalue()
+def _fit_inside(rect, iw, ih):
+    """The part of rect that a photo of iw x ih fills when shown whole and centred (CSS object-fit: contain)."""
+    x0, y0, x1, y1 = rect
+    bw, bh = x1 - x0, y1 - y0
+    s = min(bw / iw, bh / ih)
+    dw, dh = iw * s, ih * s
+    nx, ny = x0 + (bw - dw) / 2, y0 + (bh - dh) / 2
+    return (nx, ny, nx + dw, ny + dh)
 
 
 def _contain(data, max_px=1400):
@@ -308,7 +295,8 @@ def build(record):
         for kind, page, rect in IMAGES:
             if page == n and photos.get(kind):
                 try:
-                    b.image(p, _cover(photos[kind], rect[2] - rect[0], rect[3] - rect[1]), rect)
+                    jpg, (iw, ih) = _contain(photos[kind], 900)
+                    b.image(p, jpg, _fit_inside(rect, iw, ih))
                 except Exception:
                     pass                      # unreadable picture: listed in the documents table
 
