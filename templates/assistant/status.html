@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Tooba Foundation AI{% endblock %}
+{% block content %}
+<div class="page-head rise"><div><div class="eyebrow">Admin · Tooba Foundation AI</div><h1>AI Assistant status</h1>
+  <p>Phase 1: assistant ki buniyad. Chat aur knowledge upload agle phases mein aayenge. Ye page sirf Admin dekh sakta hai.</p></div></div>
+<div class="two">
+<section class="card rise" style="--i:1">
+  <div class="card-head"><h2>{{ icon('key') }} AI provider</h2></div>
+  <ul class="mini">
+    <li><b>Provider:</b> {{ s.provider }}</li>
+    <li><b>API key:</b> {% if s.provider_configured %}set hai (server par, browser ko kabhi nahi bheji jaati){% else %}<span class="muted">set nahi hai: Vercel mein <code>GEMINI_API_KEY</code> add karein</span>{% endif %}</li>
+    <li><b>Chat model:</b> <code>{{ s.chat_model }}</code></li>
+    <li><b>Fast model:</b> <code>{{ s.fast_model }}</code></li>
+    <li><b>Embedding model:</b> <code>{{ s.embed_model }}</code> ({{ s.embed_dim }} dimensions)</li>
+  </ul>
+  <form method="post" action="{{ url_for('assistant.test_connection') }}" style="margin-top:12px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn small" {{ 'disabled' if not s.provider_configured }}>{{ icon('refresh') }} Connection test karein</button></form>
+</section>
+<section class="card rise" style="--i:2">
+  <div class="card-head"><h2>{{ icon('database') }} Database</h2></div>
+  <ul class="mini">
+    <li><b>pgvector:</b> {{ 'on' if dbinfo.vector else 'off' }}</li>
+    <li><b>AI tables:</b> {% if dbinfo.missing %}{{ dbinfo.missing|length }} missing{% else %}sab mojood{% endif %}</li>
+    <li><b>Status:</b> {% if dbinfo.ready %}tayyar{% else %}<span class="muted">tayyar nahi. {{ dbinfo.note }}</span>{% endif %}</li>
+  </ul>
+</section>
+</div>
+{% endblock %}
