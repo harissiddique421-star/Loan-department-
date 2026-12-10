@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Tooba AI{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='ai.css') }}"><script src="{{ url_for('static', filename='ai.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-head rise"><div><div class="eyebrow">Tooba Foundation AI</div><h1>Tooba AI</h1>
+  <p>Urdu, Roman Urdu ya English mein poochein. Aap ki chats sirf aap dekh sakte hain.</p></div>
+  <a class="btn light" href="{{ url_for('ai_home') }}">{{ icon('plus') }} Nayi chat</a></div>
+
+{% if not ai_configured %}
+<div class="banner">{{ icon('key') }} Tooba AI ki Gemini key abhi set nahi hui. Admin Vercel mein <code>GEMINI_API_KEY</code> lagayein (docs/AI_SETUP.md).</div>
+{% endif %}
+
+<div class="ai-wrap">
+  <aside class="card ai-list" aria-label="Purani chats">
+    <div class="card-head"><h2>{{ icon('clock') }} Chats</h2></div>
+    {% if chats %}<ul>{% for c in chats %}
+      <li><a href="{{ url_for('ai_chat', cid=c.id) }}" class="{{ 'on' if conv and conv.id == c.id }}">{{ c.title }}</a></li>
+    {% endfor %}</ul>{% else %}<p class="muted">Abhi koi chat nahi.</p>{% endif %}
+  </aside>
+
+  <section class="card ai-main">
+    {% if conv %}
+    <div class="ai-head">
+      <form method="post" action="{{ url_for('ai_rename', cid=conv.id) }}" class="ai-rename"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input name="title" value="{{ conv.title }}" maxlength="120" aria-label="Chat ka naam"><button class="btn small light">Naam save</button></form>
+      <form method="post" action="{{ url_for('ai_delete', cid=conv.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn small danger" data-confirm="Yeh chat delete karein?">{{ icon('trash') }} Delete</button></form>
+    </div>
+    {% endif %}
+    <div class="ai-msgs" id="ai-msgs" aria-live="polite">
+      {% for m in msgs %}
+        {% if m.role == 'user' %}<div class="ai-msg me" dir="auto">{{ m.content }}</div>
+        {% elif m.status == 'complete' %}<div class="ai-msg bot" dir="auto">{{ m.content|ai_md }}<button type="button" class="ai-copy" data-copy>Copy</button></div>
+        {% else %}<div class="ai-msg err">Is sawal ka jawab nahi ban saka. Dobara bhejein.</div>{% endif %}
+      {% else %}
+        <div class="ai-empty"><div class="bubble">{{ icon('spark') }}</div><b>Assalam o Alaikum!</b>
+          <p>Main Tooba AI hoon. Message likhne, hisaab lagane ya koi cheez samajhne mein madad kar sakta hoon. Applications ka data ya Foundation ki policies mere paas nahi hain, unke liye portal dekhein ya Admin se poochein.</p></div>
+      {% endfor %}
+    </div>
+    <form class="ai-form" id="ai-form" method="post" action="{{ url_for('ai_ask', cid=conv.id) if conv else url_for('ai_ask') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <textarea name="message" rows="2" maxlength="{{ max_chars }}" dir="auto" placeholder="Apna sawal likhein…" required aria-label="Sawal"></textarea>
+      <button class="btn" {{ 'disabled' if not ai_configured }}>Bhejein</button>
+    </form>
+    <p class="muted ai-note">Tooba AI ghalti kar sakta hai. Zaroori baat portal ya Admin se confirm karein. Applicants ke CNIC, phone ya naam yahan na likhein.</p>
+  </section>
+</div>
+{% endblock %}

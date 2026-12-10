@@ -22,6 +22,7 @@ import drive_archive
 import sheet_layout
 import word_form
 from cache import VersionedCache
+import tooba_ai
 
 app = Flask(__name__)
 
@@ -198,6 +199,8 @@ ACTION_LABELS = {
     "user.password_changed": "Apna password badla",
     "permissions.changed": "Permissions badlin",
     "export.csv": "CSV export kiya",
+    "ai.answer": "Tooba AI se sawal poocha",
+    "ai.chat_deleted": "Tooba AI chat delete ki",
     "export.backup": "Backup download kiya",
     "settings.purpose_added": "Purpose category add ki",
     "settings.purpose_changed": "Purpose category badli",
@@ -531,6 +534,31 @@ class AppIdCounter(db.Model):
     last_value = db.Column(db.Integer, default=0, nullable=False)
 
 
+class AiConversation(db.Model):
+    """A Tooba AI chat. Private to its owner (Row Level Security on PostgreSQL)."""
+    __tablename__ = "ai_conversation"
+    id = db.Column(db.Integer, primary_key=True)
+    owner_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    title = db.Column(db.String(120), nullable=False, default="Nayi chat")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    deleted_at = db.Column(db.DateTime)
+
+
+class AiMessage(db.Model):
+    __tablename__ = "ai_message"
+    id = db.Column(db.Integer, primary_key=True)
+    conversation_id = db.Column(db.Integer, db.ForeignKey("ai_conversation.id"), nullable=False, index=True)
+    owner_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    role = db.Column(db.String(10), nullable=False)            # user | assistant
+    content = db.Column(db.Text, nullable=False, default="")
+    status = db.Column(db.String(10), nullable=False, default="complete")   # complete | error
+    model = db.Column(db.String(60))
+    tokens_in = db.Column(db.Integer, default=0)
+    tokens_out = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+
 # ---------------------------------------------------------------- database actor
 # Every transaction tells PostgreSQL who is acting (app.user_id / app.role). Row Level
 # Security policies and triggers use this, so permissions hold even if a route has a bug.
@@ -823,6 +851,9 @@ def slug(s):
     return "s-" + "".join(ch if ch.isalnum() else "-" for ch in (s or "")).lower()
 
 
+AI_NAV = ("ai_home", "Tooba AI", "spark", ("ai_chat",))
+
+
 def nav_items(role):
     """Each role gets its own menu; no role ever sees another role's links."""
     if role == "Admin":
@@ -837,16 +868,17 @@ def nav_items(role):
                 ("audit_log", "Audit Log", "clock", ()),
                 ("google_sheets", "Google Sheets", "refresh", ()),
                 ("backup_recovery", "Backup & Recovery", "database", ()),
-                ("deleted_applications", "Deleted", "trash", ())]
+                ("deleted_applications", "Deleted", "trash", ()),
+                AI_NAV]
     sheets = ([("disbursement_list", "Disbursement Sheets", "cash", ("disbursement_sheet",))]
               if can("disbursement.manage") or can("cheque.manage") else [])
     if role == "Reviewer":
         return [("reviewer_dashboard", "Dashboard", "grid", ()),
                 ("reviewer_applications", "Assigned Applications", "files",
-                 ("view_application", "print_application"))] + sheets
+                 ("view_application", "print_application"))] + sheets + [AI_NAV]
     return [("staff_dashboard", "Dashboard", "grid", ()),
             ("staff_applications", "My Applications", "files",
-             ("view_application", "loan_form", "print_application"))] + sheets
+             ("view_application", "loan_form", "print_application"))] + sheets + [AI_NAV]
 
 
 @app.context_processor
@@ -4367,6 +4399,184 @@ def security_headers(response):
     return response
 
 
+# ---------------------------------------------------------------- Tooba AI
+# Every role gets a private Tooba AI chat. Chats belong to one user only: the routes check the
+# owner, and on PostgreSQL Row Level Security does the same (migration 20261210000000_tooba_ai.sql).
+AI_DB = True                    # set at startup: False until the Tooba AI migration is applied
+
+
+def ai_ready():
+    return AI_DB
+
+
+def my_chat(cid):
+    c = db.session.get(AiConversation, cid)
+    if not c or c.owner_id != current_user.id or c.deleted_at:
+        abort(404)
+    return c
+
+
+def my_chats():
+    return (AiConversation.query.filter_by(owner_id=current_user.id, deleted_at=None)
+            .order_by(AiConversation.updated_at.desc()).limit(100).all())
+
+
+def ai_used_today():
+    pk = datetime.utcnow() + PK_HOURS            # the day resets at midnight Pakistan time
+    start = (pk.replace(hour=0, minute=0, second=0, microsecond=0) - PK_HOURS)
+    return AiMessage.query.filter(AiMessage.owner_id == current_user.id, AiMessage.role == "user",
+                                  AiMessage.created_at >= start).count()
+
+
+def ai_page(conv=None):
+    msgs = (AiMessage.query.filter_by(conversation_id=conv.id).order_by(AiMessage.created_at, AiMessage.id).all()
+            if conv else [])
+    return render_template("ai.html", conv=conv, chats=my_chats(), msgs=msgs, ai_configured=tooba_ai.configured(),
+                           max_chars=tooba_ai.MAX_MESSAGE_CHARS)
+
+
+@app.route("/ai")
+@login_required
+def ai_home():
+    if not ai_ready():
+        return render_template("message.html", title="Tooba AI abhi set up nahi",
+                               msg="Database ka Tooba AI update (supabase/migrations/20261210000000_tooba_ai.sql) abhi apply nahi hua. Admin se rabta karein."), 503
+    return ai_page()
+
+
+@app.route("/ai/<int:cid>")
+@login_required
+def ai_chat(cid):
+    if not ai_ready():
+        return redirect(url_for("ai_home"))
+    return ai_page(my_chat(cid))
+
+
+@app.route("/ai/<int:cid>/rename", methods=["POST"])
+@login_required
+def ai_rename(cid):
+    if not ai_ready():
+        abort(503)
+    c = my_chat(cid)
+    title = " ".join((request.form.get("title") or "").split())[:120]
+    if title:
+        c.title = title
+        db.session.commit()
+    return redirect(url_for("ai_chat", cid=c.id))
+
+
+@app.route("/ai/<int:cid>/delete", methods=["POST"])
+@login_required
+def ai_delete(cid):
+    if not ai_ready():
+        abort(503)
+    c = my_chat(cid)
+    c.deleted_at = datetime.utcnow()
+    audit("ai.chat_deleted", entity="ai_conversation", entity_id=c.id)
+    db.session.commit()
+    flash("Chat delete ho gayi.")
+    return redirect(url_for("ai_home"))
+
+
+@app.route("/ai/ask", methods=["POST"])
+@app.route("/ai/<int:cid>/ask", methods=["POST"])
+@login_required
+def ai_ask(cid=None):
+    """A question and its answer. JSON for the chat page's script, a redirect for a plain form post."""
+    wants_json = request.accept_mimetypes.best == "application/json" or request.is_json
+
+    def fail(msg, status):
+        if wants_json:
+            return jsonify(ok=False, error=msg), status
+        flash(msg)
+        return redirect(url_for("ai_chat", cid=cid) if cid else url_for("ai_home"))
+
+    if not ai_ready():
+        return fail("Tooba AI ka database abhi set up nahi hua.", 503)
+    data = request.get_json(silent=True) or request.form
+    text_in = (data.get("message") or "").replace("\x00", "").strip()
+    if not text_in:
+        return fail("Pehle sawal likhein.", 400)
+    if len(text_in) > tooba_ai.MAX_MESSAGE_CHARS:
+        return fail(f"Sawal bahut lamba hai (zyada se zyada {tooba_ai.MAX_MESSAGE_CHARS} huroof).", 400)
+    if not tooba_ai.configured():
+        return fail("Tooba AI ki Gemini key abhi set nahi hui. Admin se kahein ke GEMINI_API_KEY lagayein.", 503)
+    if ai_used_today() >= tooba_ai.daily_limit():
+        return fail("Aaj ki Tooba AI limit poori ho gayi. Raat 12 baje (Pakistan time) ke baad dobara poochein.", 429)
+
+    now = datetime.utcnow()
+    if cid:
+        conv = my_chat(cid)
+    else:
+        conv = AiConversation(owner_id=current_user.id, title=" ".join(text_in.split())[:60] or "Nayi chat",
+                              created_at=now, updated_at=now)
+        db.session.add(conv)
+        db.session.flush()
+    q = AiMessage(conversation_id=conv.id, owner_id=current_user.id, role="user", content=text_in, created_at=now)
+    db.session.add(q)
+    conv.updated_at = now
+    db.session.commit()                 # the question is kept even if Gemini fails below
+    cid = conv.id
+
+    history = AiMessage.query.filter_by(conversation_id=conv.id).order_by(AiMessage.created_at, AiMessage.id).all()
+    cfg = tooba_ai.config()
+    started = time.monotonic()
+    try:
+        answer, tin, tout = tooba_ai.ask(tooba_ai.system_prompt(current_user.role), tooba_ai.history_steps(history))
+        status, err = "complete", None
+    except tooba_ai.ProviderError as e:
+        app.logger.warning("tooba ai failed: %s %s", e.code, str(e)[:160])
+        answer, tin, tout, status, err = "", 0, 0, "error", e
+    a = AiMessage(conversation_id=conv.id, owner_id=current_user.id, role="assistant", content=answer,
+                  status=status, model=cfg["model"], tokens_in=tin, tokens_out=tout, created_at=datetime.utcnow())
+    db.session.add(a)
+    audit("ai.answer", entity="ai_conversation", entity_id=conv.id,
+          new={"model": cfg["model"], "status": status, "ms": int((time.monotonic() - started) * 1000),
+               "tokens_in": tin, "tokens_out": tout})
+    db.session.commit()
+    if err:
+        return fail(tooba_ai.friendly(err), 502)
+    if wants_json:
+        return jsonify(ok=True, conversation_id=conv.id, title=conv.title, url=url_for("ai_chat", cid=conv.id),
+                       answer_html=str(ai_markdown(answer)), answer=answer)
+    return redirect(url_for("ai_chat", cid=conv.id))
+
+
+@app.template_filter("ai_md")
+def ai_markdown(s):
+    """Small, safe Markdown for answers: everything is escaped first, then **bold**, `code`,
+    headings, bullet / numbered lists and paragraphs are added back."""
+    import re
+    from markupsafe import Markup, escape
+    out, in_list = [], None
+    def inline(t):
+        t = str(escape(t))
+        t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+        t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+        return t
+    for line in (s or "").splitlines():
+        m_ul = re.match(r"^\s*[-*•]\s+(.*)", line)
+        m_ol = re.match(r"^\s*\d+[.)]\s+(.*)", line)
+        kind = "ul" if m_ul else "ol" if m_ol else None
+        if in_list and kind != in_list:
+            out.append(f"</{in_list}>")
+            in_list = None
+        if kind:
+            if not in_list:
+                out.append(f"<{kind}>")
+                in_list = kind
+            out.append(f"<li>{inline((m_ul or m_ol).group(1))}</li>")
+            continue
+        h = re.match(r"^#{1,4}\s+(.*)", line)
+        if h:
+            out.append(f"<h4>{inline(h.group(1))}</h4>")
+        elif line.strip():
+            out.append(f"<p>{inline(line)}</p>")
+    if in_list:
+        out.append(f"</{in_list}>")
+    return Markup("".join(out))
+
+
 # ---------------------------------------------------------------- startup
 def sqlite_add_missing_columns():
     """Local SQLite only: db.create_all() does not add new columns to old tables."""
@@ -4403,7 +4613,7 @@ def sqlite_seed():
 def check_postgres_schema():
     """PostgreSQL schema changes are applied as reviewed migrations (supabase/migrations),
     never automatically. Until the required ones are applied, show a maintenance page."""
-    global MIGRATION_PENDING, ARCHIVE_DB, PERF_DB
+    global MIGRATION_PENDING, ARCHIVE_DB, PERF_DB, AI_DB
     _insp = inspect(db.engine)
     # every table the code needs; a missing one means a migration has not been applied yet
     MIGRATION_PENDING = not all(_insp.has_table(t) for t in (
@@ -4415,6 +4625,8 @@ def check_postgres_schema():
     # (slower) search and simply does not cache.
     # Drive archive migration (20261117…) is optional too: without it the archive stays off.
     ARCHIVE_DB = all(_insp.has_table(t) for t in ARCHIVE_TABLES)
+    # Tooba AI migration (20261210…) is optional too: without it the AI page says it is not set up.
+    AI_DB = all(_insp.has_table(t) for t in ("ai_conversation", "ai_message"))
     with db.engine.connect() as _c:
         PERF_DB = bool(_c.execute(text(
             "select count(*) = 2 from pg_proc p join pg_namespace n on n.oid = p.pronamespace "

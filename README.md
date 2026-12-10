@@ -32,6 +32,8 @@ An online loan application system. Staff log in with a username and password, fi
 - **Google Sheets**: one master spreadsheet per year (12 month tabs + Yearly Summary), rewritten from the database after every change — no duplicate rows. Supabase stays the main record; if Google is down the website keeps working and a daily job retries. Setup is on *Admin → Google Sheets*.
 - **Reports**: monthly / yearly applications, staff-wise, reviewer-wise, purpose-wise and fee-wise, approved / rejected / pending / disbursed totals, with CSV export.
 
+- **Tooba AI**: every user gets a private AI chat (Gemini) under *Tooba AI* in the menu, in Urdu, Roman Urdu or English. It has no access to applications or Foundation data and says so. Chats are private to their owner (Row Level Security). Setup in Roman Urdu: `docs/AI_SETUP.md` (migration `20261210000000_tooba_ai.sql` + `GEMINI_API_KEY`).
+
 ## Changing the form fields
 - Field names and labels are in **`form_fields.py`**. The input form, the application page and the CSV export all read from it.
 - Where each value is printed on the scanned page is set in `static/loanform.js` (`FIELDS`, `CNICS`, `IMAGES`), in pixels of the 1241×1755 page images.
