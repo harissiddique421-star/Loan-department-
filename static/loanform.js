@@ -13,38 +13,38 @@ const FONT = "'Bookman Old Style', 'Bookman', 'URW Bookman', 'URW Bookman L', Ge
 const FIELDS = [
   // The loan-number oval on page 1 is left blank: the application ID is kept in the system only.
   // Page 1 — Applicant
-  { id: 'amount',          type: 'box',  r: [758, 350, 1070, 410], fs: 40 },
-  { id: 'name',            type: 'box',  r: [648, 541, 1108, 597], fs: 36 },
-  { id: 'father',          type: 'box',  r: [82, 541, 490, 597],   fs: 36 },
-  { id: 'phone',           type: 'line', r: [795, 712, 1072, 760], fs: 32 },
-  { id: 'familyPhone',     type: 'line', r: [447, 712, 698, 760],  fs: 32 },
-  { id: 'qist',            type: 'line', r: [227, 718, 363, 760],  fs: 28 },
-  { id: 'address',         type: 'line', r: [92, 788, 962, 835],   fs: 32 },
-  { id: 'business',        type: 'line', r: [786, 855, 1000, 901], fs: 30 },
-  { id: 'businessAddress', type: 'line', r: [92, 855, 718, 901],   fs: 30 },
-  { id: 'income',          type: 'line', r: [954, 936, 1064, 980], fs: 28 },
-  { id: 'installment',     type: 'line', r: [740, 936, 843, 980],  fs: 28 },
-  { id: 'eduExpense',      type: 'line', r: [510, 940, 611, 984],  fs: 28 },
-  { id: 'jobFamily',       type: 'line', r: [299, 934, 356, 978],  fs: 28 },
-  { id: 'expenses',        type: 'line', r: [89, 938, 181, 982],   fs: 28 },
-  { id: 'family',          type: 'line', r: [945, 1014, 1016, 1058], fs: 28 },
-  { id: 'houseEdu',        type: 'line', r: [726, 1011, 894, 1055], fs: 28 },
-  { id: 'relative1',       type: 'line', r: [633, 1088, 1013, 1132], fs: 30 },
-  { id: 'relative2',       type: 'line', r: [89, 1088, 458, 1132],  fs: 30 },
+  { id: 'amount',          type: 'box',  r: [758, 314, 1070, 374], fs: 40 },
+  { id: 'name',            type: 'box',  r: [648, 505, 1108, 561], fs: 36 },
+  { id: 'father',          type: 'box',  r: [82, 505, 490, 561],   fs: 36 },
+  { id: 'phone',           type: 'line', r: [795, 666, 1072, 714], fs: 32 },
+  { id: 'familyPhone',     type: 'line', r: [447, 666, 698, 714],  fs: 32 },
+  { id: 'qist',            type: 'line', r: [227, 672, 363, 714],  fs: 28 },
+  { id: 'address',         type: 'line', r: [92, 742, 962, 789],   fs: 32 },
+  { id: 'business',        type: 'line', r: [786, 797, 1000, 843], fs: 30 },
+  { id: 'businessAddress', type: 'line', r: [92, 797, 718, 843],   fs: 30 },
+  { id: 'income',          type: 'line', r: [954, 868, 1064, 912], fs: 28 },
+  { id: 'installment',     type: 'line', r: [740, 868, 843, 912],  fs: 28 },
+  { id: 'eduExpense',      type: 'line', r: [510, 872, 611, 916],  fs: 28 },
+  { id: 'jobFamily',       type: 'line', r: [299, 866, 356, 910],  fs: 28 },
+  { id: 'expenses',        type: 'line', r: [89, 870, 181, 914],   fs: 28 },
+  { id: 'family',          type: 'line', r: [945, 936, 1016, 980], fs: 28 },
+  { id: 'houseEdu',        type: 'line', r: [726, 933, 894, 977], fs: 28 },
+  { id: 'relative1',       type: 'line', r: [633, 1000, 1013, 1044], fs: 30 },
+  { id: 'relative2',       type: 'line', r: [89, 1000, 458, 1044],  fs: 30 },
   // Language: the scanned page has no spot for it, so its label and underline are drawn too (LABELS)
-  { id: 'language',        type: 'line', r: [290, 1011, 554, 1055], fs: 28 },
+  { id: 'language',        type: 'line', r: [290, 933, 554, 977], fs: 28 },
   // Page 1 — Guarantor 1
-  { id: 'g1name',          type: 'line', r: [657, 1194, 1111, 1238], fs: 30 },
-  { id: 'g1father',        type: 'line', r: [92, 1194, 567, 1238],   fs: 30 },
-  { id: 'g1phone',         type: 'line', r: [96, 1264, 313, 1308],   fs: 28 },
-  { id: 'g1address',       type: 'line', r: [95, 1327, 533, 1371],   fs: 28 },
-  { id: 'g1business',      type: 'line', r: [811, 1331, 1108, 1375], fs: 28 },
+  { id: 'g1name',          type: 'line', r: [657, 1106, 1111, 1150], fs: 30 },
+  { id: 'g1father',        type: 'line', r: [92, 1106, 567, 1150],   fs: 30 },
+  { id: 'g1phone',         type: 'line', r: [96, 1176, 313, 1220],   fs: 28 },
+  { id: 'g1address',       type: 'line', r: [95, 1239, 533, 1283],   fs: 28 },
+  { id: 'g1business',      type: 'line', r: [811, 1243, 1108, 1287], fs: 28 },
   // Page 1 — Guarantor 2
-  { id: 'g2name',          type: 'line', r: [657, 1424, 1111, 1468], fs: 30 },
-  { id: 'g2father',        type: 'line', r: [92, 1424, 567, 1468],   fs: 30 },
-  { id: 'g2phone',         type: 'line', r: [96, 1495, 313, 1539],   fs: 28 },
-  { id: 'g2address',       type: 'line', r: [95, 1570, 533, 1614],   fs: 28 },
-  { id: 'g2business',      type: 'line', r: [811, 1574, 1108, 1618], fs: 28 },
+  { id: 'g2name',          type: 'line', r: [657, 1336, 1111, 1380], fs: 30 },
+  { id: 'g2father',        type: 'line', r: [92, 1336, 567, 1380],   fs: 30 },
+  { id: 'g2phone',         type: 'line', r: [96, 1407, 313, 1451],   fs: 28 },
+  { id: 'g2address',       type: 'line', r: [95, 1468, 533, 1512],   fs: 28 },
+  { id: 'g2business',      type: 'line', r: [811, 1472, 1108, 1516], fs: 28 },
   // Page 3 — Loan details table
   { id: 'detail1', page: 3, type: 'box', r: [62, 1305, 1186, 1386], fs: 34 },
   { id: 'detail2', page: 3, type: 'box', r: [62, 1390, 1186, 1477], fs: 34 },
@@ -54,10 +54,10 @@ const FIELDS = [
 
 /* Printed text and underlines that are not on the scanned page (drawn on screen, print and PDF). */
 const LABELS = [
-  { page: 1, text: 'مادری زبان :', r: [560, 1003, 712, 1055], fs: 25 },
+  { page: 1, text: 'مادری زبان :', r: [560, 925, 712, 977], fs: 25 },
 ];
 const RULES = [
-  { page: 1, r: [290, 1055, 554, 1058] },
+  { page: 1, r: [290, 977, 554, 980] },
   // Page 2: split each thumb box so the photo sits on its left side
   { page: 2, r: [319, 425, 322, 542] },
   { page: 2, r: [319, 563, 322, 686] },
@@ -67,18 +67,18 @@ const URDU_FONT = "'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', serif";
 /* CNIC boxes: 15 cells (cells 5 and 13 are the printed dashes). */
 const DIGIT_CELLS = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14];
 const CNICS = [
-  { id: 'cnic',   y: [637, 680],   fs: 32,
+  { id: 'cnic',   y: [591, 634],   fs: 32,
     edges: [76, 123.5, 171.5, 216.5, 267.5, 318, 371.5, 424.5, 472.5, 526.5, 576.5, 627.5, 678.5, 729.5, 781, 830.5] },
-  { id: 'g1cnic', y: [1276, 1319], fs: 30,
+  { id: 'g1cnic', y: [1188, 1231], fs: 30,
     edges: [394.5, 434.5, 474.5, 512.5, 555.5, 597.5, 642.5, 687.5, 727.5, 773, 814.5, 858.5, 901, 944.5, 987, 1028.5] },
-  { id: 'g2cnic', y: [1506, 1548], fs: 30,
+  { id: 'g2cnic', y: [1418, 1460], fs: 30,
     edges: [394.5, 434.5, 474.5, 512.5, 555.5, 597.5, 642.5, 687.5, 727.5, 773, 814.5, 858.5, 901, 944.5, 987, 1028.5] },
 ];
 
 /* Photo boxes on the pages. Ids match PHOTO_SLOTS in form_fields.py.
    Every photo is shown whole and centred in its box (object-fit: contain), so no face is cut off. */
 const IMAGES = [
-  { id: 'photo',    page: 1, r: [539, 314, 724, 519] },
+  { id: 'photo',    page: 1, r: [539, 278, 724, 483] },
   // Page 2, beside the thumb boxes: applicant (same picture as page 1) and family member
   { id: 'photo',    page: 2, r: [137, 428, 316, 539] },
   { id: 'famPhoto', page: 2, r: [137, 566, 316, 683] },
